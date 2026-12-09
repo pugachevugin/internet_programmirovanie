@@ -16,4 +16,6 @@
 
 Тема5пр4 https://pugachevugin.github.io/internet_programmirovanie/Тема5пр4
 
+Тема5пр6 https://pugachevugin.github.io/internet_programmirovanie/Тема5пр6
+
 Тема6пр1 https://pugachevugin.github.io/internet_programmirovanie/TemperatureController
