@@ -1,6 +1,3 @@
-const API_URL = 'https://jsonplaceholder.typicode.com';
-const STORAGE_KEY = 'selectedAlbumId';
-
 const albumSelect = document.getElementById('albumSelect');
 const searchInput = document.getElementById('searchInput');
 const summary = document.getElementById('summary');
@@ -13,21 +10,13 @@ const photosGrid = document.getElementById('photosGrid');
 
 let albums = [];
 
-async function fetchJson(url) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
-  return response.json();
-}
-
 function renderAlbums(list, selectedId) {
   albumSelect.innerHTML = '';
 
   list.forEach(album => {
     const option = document.createElement('option');
     option.value = album.id;
-    option.textContent = `${album.id}. ${album.title}`;
+    option.textContent = album.title;
     if (Number(selectedId) === album.id) {
       option.selected = true;
     }
@@ -35,12 +24,12 @@ function renderAlbums(list, selectedId) {
   });
 }
 
-function renderAuthor(album, user, total) {
+function renderAuthor(user, total) {
   authorName.textContent = user.name;
   authorUsername.textContent = user.username;
   authorEmail.textContent = user.email;
   photoCount.textContent = total;
-  summary.textContent = `Альбом «${album.title}» — автор ${user.name}, фото: ${total}`;
+  summary.textContent = `Автор: ${user.name} — ${total} фотографий`;
   authorCard.style.display = 'block';
 }
 
@@ -74,39 +63,34 @@ async function loadAlbumData(albumId) {
   const album = albums.find(item => item.id === Number(albumId));
   if (!album) return;
 
-  localStorage.setItem(STORAGE_KEY, album.id);
   summary.textContent = 'Загрузка...';
   summary.style.display = 'block';
 
-  try {
-    const [user, photos] = await Promise.all([
-      fetchJson(`${API_URL}/users/${album.userId}`),
-      fetchJson(`${API_URL}/photos?albumId=${album.id}`)
-    ]);
+  const [user, photos] = await Promise.all([
+    fetch(`https://jsonplaceholder.typicode.com/users/${album.userId}`).then(r => r.json()),
+    fetch(`https://jsonplaceholder.typicode.com/photos?albumId=${album.id}`).then(r => r.json())
+  ]);
 
-    renderAuthor(album, user, photos.length);
-    renderPhotos(photos);
-  } catch (error) {
-    summary.textContent = `Ошибка: ${error.message}`;
-  }
+  renderAuthor(user, photos.length);
+  renderPhotos(photos);
 }
 
 async function init() {
   summary.textContent = 'Загрузка...';
 
   try {
-    albums = await fetchJson(`${API_URL}/albums`);
+    const response = await fetch('https://jsonplaceholder.typicode.com/albums');
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    albums = await response.json();
     albumSelect.disabled = false;
 
-    const savedId = localStorage.getItem(STORAGE_KEY);
-    const initialId = albums.some(a => a.id === Number(savedId))
-      ? Number(savedId)
-      : albums[0]?.id;
+    const firstId = albums[0]?.id;
+    renderAlbums(albums, firstId);
 
-    renderAlbums(albums, initialId);
-
-    if (initialId) {
-      await loadAlbumData(initialId);
+    if (firstId) {
+      await loadAlbumData(firstId);
     } else {
       summary.style.display = 'none';
     }
